@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/ticketing?createDatabaseIfNotExist=true
+    username: ${ID}
+    password: ${PW}
+  jpa:
+    hibernate:
+      ddl-auto: update
