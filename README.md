@@ -69,7 +69,13 @@ ID=root
 PASSWORD=원하는_비밀번호
 ```
 
-**2. 프로젝트 루트에서 실행한다.** 처음에는 이미지를 만드느라 몇 분 걸릴 수 있다.
+**2. 네트워크를 준비한다.** 다른 프로젝트의 nginx와 함께 쓰는 네트워크라서 컴포즈가 만들지 않는다. `docker network ls`에 `agent-network`가 이미 있으면 건너뛴다.
+
+```bash
+docker network create agent-network
+```
+
+**3. 프로젝트 루트에서 실행한다.** 처음에는 이미지를 만드느라 몇 분 걸릴 수 있다.
 
 ```bash
 docker compose up -d --build
@@ -77,7 +83,7 @@ docker compose up -d --build
 
 `http://localhost:3000`에서 좌석 수와 예매 방식을 고르고 버튼을 누른다. 코드를 바꾼 뒤에도 같은 명령을 실행하면 반영된다.
 
-**3. 끝낼 때는 컨테이너를 내린다.** DB 데이터는 남는다.
+**4. 끝낼 때는 컨테이너를 내린다.** DB 데이터와 네트워크는 남는다.
 
 ```bash
 docker compose down
@@ -91,9 +97,17 @@ docker compose down
 
 세 컨테이너는 `agent-network`로 연결되며, 서로를 서비스 이름으로 찾는다. 예를 들어 백엔드는 `mysql:3306`으로 DB에 접속한다.
 
+같은 네트워크에 있는 nginx는 화면 컨테이너로 요청을 넘기면 된다. `/api` 요청은 화면 서버가 백엔드로 다시 넘긴다.
+
+```nginx
+location / {
+    proxy_pass http://ticketing-demo-frontend-1:3000;
+}
+```
+
 ### 코드를 수정하며 실행하기
 
-Java 21과 Node.js 20.9 이상이 필요하다. DB만 컨테이너로 띄우고 백엔드와 화면은 직접 실행한다. 백엔드와 화면 컨테이너가 켜져 있으면 포트가 겹치므로 먼저 `docker compose stop backend frontend`로 멈춘다.
+Java 21과 Node.js 20.9 이상이 필요하다. DB만 컨테이너로 띄우고 백엔드와 화면은 직접 실행한다. 이때도 `agent-network`가 있어야 한다. 백엔드와 화면 컨테이너가 켜져 있으면 포트가 겹치므로 먼저 `docker compose stop backend frontend`로 멈춘다.
 
 ```bash
 docker compose up -d mysql

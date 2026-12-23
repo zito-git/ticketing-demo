@@ -52,8 +52,9 @@ services:
 
 networks:
   agent-network:
-    name: agent-network # 프로젝트 접두사 없이 정확히 이 이름으로 생성
-    driver: bridge
+    # 다른 프로젝트의 nginx와 함께 쓰는 네트워크다. 여기서 만들지 않고 이미 있는 것에 연결한다.
+    name: agent-network
+    external: true
 
 volumes:
   mysql-data:
