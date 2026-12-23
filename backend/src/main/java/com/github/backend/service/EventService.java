@@ -15,7 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EventService {
 
-    private static final int SEAT_COUNT = 100;
+    private static final int DEFAULT_SEAT_COUNT = 100;
 
     private final EventRepository eventRepository;
     private final SeatRepository seatRepository;
@@ -23,13 +23,19 @@ public class EventService {
     // 공연 하나와 빈 좌석 100개를 저장하고 공연 ID를 돌려준다.
     @Transactional
     public Long createEvent(String name) {
+        return createEvent(name, DEFAULT_SEAT_COUNT);
+    }
+
+    // 좌석 수를 직접 정해 공연을 만든다.
+    @Transactional
+    public Long createEvent(String name, int seatCount) {
         // 1. 공연을 저장한다. 저장해야 공연 ID가 생긴다.
         EventEntity event = eventRepository.save(new EventEntity(name));
 
         // 2. 좌석을 담을 빈 목록을 준비한다.
         List<SeatEntity> seats = new ArrayList<>();
 
-        for (int i = 1; i <= SEAT_COUNT; i++) {
+        for (int i = 1; i <= seatCount; i++) {
             SeatEntity s = new SeatEntity(event, i);
             seats.add(s);
         }

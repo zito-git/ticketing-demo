@@ -4,7 +4,10 @@ import com.github.backend.entity.SeatEntity;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface SeatRepository extends JpaRepository<SeatEntity, Long> {
@@ -18,4 +21,15 @@ public interface SeatRepository extends JpaRepository<SeatEntity, Long> {
 
     // 공연에서 판매된 좌석 수를 센다.
     long countByEventIdAndIsSoldTrue(Long eventId);
+
+    // 공연의 모든 좌석을 번호순으로 찾고, 좌석마다 예매가 몇 건인지 함께 센다. 예매가 없으면 0이다.
+    @Query("""
+            select new com.github.backend.repository.SeatResult(s.seatNumber, count(b))
+            from SeatEntity s
+            left join BookingEntity b on b.seat = s
+            where s.event.id = :eventId
+            group by s.id, s.seatNumber
+            order by s.seatNumber
+            """)
+    List<SeatResult> findSeatResults(@Param("eventId") Long eventId);
 }
