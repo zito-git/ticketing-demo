@@ -29,4 +29,9 @@ public class SeatEntity {
         this.event = event;
         this.seatNumber = seatNumber;
     }
+
+    // 좌석을 판매됨으로 바꾼다.
+    public void sell() {
+        this.isSold = true;
+    }
 }
