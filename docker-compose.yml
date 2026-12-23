@@ -10,9 +10,50 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
+      # DB가 요청을 받을 수 있는지 확인한다.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      - agent-network
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ID: ${ID}
+      PASSWORD: ${PASSWORD}
+      TZ: Asia/Seoul
+      # 컨테이너 안에서 localhost는 자기 자신이므로 서비스 이름으로 DB를 찾는다.
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ticketing?createDatabaseIfNotExist=true
+      # 컨테이너에는 .env 파일이 없다. 필요한 값은 위에서 직접 전달한다.
+      SPRING_CONFIG_ON_NOT_FOUND: ignore
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - agent-network
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8080
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - agent-network
+
+networks:
+  agent-network:
+    name: agent-network # 프로젝트 접두사 없이 정확히 이 이름으로 생성
+    driver: bridge
 
 volumes:
   mysql-data:
