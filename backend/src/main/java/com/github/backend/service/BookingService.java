@@ -17,26 +17,26 @@ public class BookingService {
     private final SeatRepository seatRepository;
     private final BookingRepository bookingRepository;
 
-    // 예매에 성공하면 true, 매진이면 false를 돌려준다. 아직 락은 사용하지 않는다.
+    // 예매에 성공하면 true, 매진이면 false를 돌려준다.
+    // 락은 트랜잭션이 끝날 때 풀리므로 확인부터 저장까지 한 명씩 처리된다.
     @Transactional
     public boolean book(Long eventId, String username) {
-        // 1. 공연의 첫 빈 좌석을 찾는다.
+        // 1. 공연의 첫 빈 좌석을 잠그고 찾는다.
         Optional<SeatEntity> emptySeat =
-                seatRepository.findFirstByEventIdAndIsSoldFalseOrderBySeatNumberAsc(eventId);
+                seatRepository.findFirstWithLockByEventIdAndIsSoldFalseOrderBySeatNumberAsc(eventId);
 
-        // TODO 1: 빈 좌석이 없으면 매진이므로 false를 돌려준다.
+        // 2. 빈 좌석이 없으면 매진이다.
         if (emptySeat.isEmpty()) {
             return false;
         }
 
-        // TODO 2: 찾은 좌석을 꺼내 판매됨으로 바꾼다.
+        // 3. 찾은 좌석을 판매됨으로 바꾼다.
         SeatEntity seat = emptySeat.get();
         seat.sell();
 
-        // TODO 3: 예매 기록을 만들어 저장한다.
+        // 4. 예매 기록을 저장한다.
         BookingEntity booking = new BookingEntity(seat, username);
         bookingRepository.save(booking);
-
 
         return true;
     }
