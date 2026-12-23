@@ -3,8 +3,6 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import {
   FLIGHT_MS,
-  REGROUP_AT,
-  REPLAY_MS,
   USER_COUNT,
   type Person,
   type Replay,
@@ -69,11 +67,11 @@ export function SeatStage({ replay, waiting, seatCount }: Props) {
       context.clearRect(0, 0, canvas.width, canvas.height);
       const elapsed = replay ? now - replay.startedAt : 0;
       if (replay) {
-        drawReplay(context, replay.people, homes, seats, radius, elapsed);
+        drawReplay(context, replay, homes, seats, radius, elapsed);
       } else {
         drawCrowd(context, homes, radius, waiting && !reduced ? now : 0);
       }
-      const moving = replay ? elapsed < REPLAY_MS : waiting && !reduced;
+      const moving = replay ? elapsed < replay.endsAt : waiting && !reduced;
       if (moving) frame = requestAnimationFrame(draw);
     };
 
@@ -88,10 +86,9 @@ export function SeatStage({ replay, waiting, seatCount }: Props) {
 
     // 좌석이 칠해지는 시각을 점이 움직이는 시계에 맞춘다.
     if (replay && !reduced) {
-      root.querySelectorAll("[data-ticket]").forEach((ticket) => {
-        ticket.getAnimations().forEach((animation) => {
-          animation.startTime = replay.startedAt;
-        });
+      // 좌석마다 따로 읽고 쓰면 그때마다 전체를 다시 계산해 1,000석에서 화면이 멈춘다.
+      root.getAnimations({ subtree: true }).forEach((animation) => {
+        animation.startTime = replay.startedAt;
       });
     }
 
@@ -204,7 +201,6 @@ function Ticket({ ticket, small }: { ticket: Person; small: boolean }) {
   const again = ticket.nth > 0;
   return (
     <span
-      data-ticket
       aria-hidden
       className={`absolute inset-0 grid animate-land place-items-center rounded-t-[42%] rounded-b-[20%] text-white ring-white ${small ? "ring-[0.5px]" : "ring-[1.5px]"} ${
         again ? "bg-over text-[11px] font-extrabold sm:text-sm" : "bg-sold"
@@ -253,13 +249,13 @@ function drawCrowd(
 
 function drawReplay(
   context: CanvasRenderingContext2D,
-  people: Person[],
+  { people, regroupAt }: Replay,
   homes: Point[],
   seats: Point[],
   radius: number,
   elapsed: number,
 ) {
-  const regroup = easeInOut(clamp((elapsed - REGROUP_AT) / 700));
+  const regroup = easeInOut(clamp((elapsed - regroupAt) / 700));
   const errorCount = people.filter((p) => p.outcome === "error").length;
   let errorSlot = 0;
   let soldOutSlot = errorCount;

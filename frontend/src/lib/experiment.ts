@@ -37,12 +37,18 @@ export type Person = {
   nth: number;
 };
 
-export type Replay = { id: number; people: Person[]; startedAt: number };
+export type Replay = {
+  id: number;
+  people: Person[];
+  startedAt: number;
+  /** 결과가 모두 정해져 남은 사람을 한데 모으기 시작하는 시각(ms) */
+  regroupAt: number;
+  /** 재생이 끝나는 시각(ms) */
+  endsAt: number;
+};
 
 export const FLIGHT_MS = 520;
 const SELLING_MS = 3600;
-export const REGROUP_AT = SELLING_MS + 1300;
-export const REPLAY_MS = REGROUP_AT + 800;
 
 /**
  * 서버가 돌려준 건수와 좌석별 판매 횟수를 사람 1,000명의 움직임으로 바꾼다.
@@ -78,7 +84,11 @@ function buildPeople(result: ExperimentResult): Person[] {
 /** 지금부터 재생을 시작한다. */
 export function startReplay(result: ExperimentResult): Replay {
   const startedAt = performance.now();
-  return { id: startedAt, people: buildPeople(result), startedAt };
+  const people = buildPeople(result);
+  // 매진된 사람이 없으면 더 일찍 끝난다. 아무 일도 없이 기다리는 시간을 두지 않는다.
+  const lastTime = Math.max(...people.map((person) => person.time));
+  const regroupAt = lastTime + FLIGHT_MS;
+  return { id: startedAt, people, startedAt, regroupAt, endsAt: regroupAt + 800 };
 }
 
 export function formatSeconds(ms: number) {

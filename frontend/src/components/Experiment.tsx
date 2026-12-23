@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { Comparison } from "@/components/Comparison";
 import { SeatStage } from "@/components/SeatStage";
 import {
-  REPLAY_MS,
   SEAT_COUNTS,
   formatSeconds,
   runExperiment,
@@ -84,7 +83,7 @@ export function Experiment() {
       const follow = (now: number) => {
         const elapsed = reduced ? Infinity : now - started.startedAt;
         setTally(tallyAt(started.people, elapsed));
-        if (elapsed < REPLAY_MS) {
+        if (elapsed < started.endsAt) {
           timer.current = requestAnimationFrame(follow);
           return;
         }
@@ -286,16 +285,21 @@ function Count({
   );
 }
 
-function verdict({ successCount, duplicateCount, seats }: ExperimentResult) {
+function verdict({
+  successCount,
+  duplicateCount,
+  errorCount,
+  seats,
+}: ExperimentResult) {
   const total = seats.length.toLocaleString("ko-KR");
   const success = successCount.toLocaleString("ko-KR");
   const soldSeats = successCount - duplicateCount;
   if (duplicateCount === 0 && soldSeats === seats.length) {
     return `좌석 ${total}개를 정확히 ${success}명에게 팔았습니다.`;
   }
-  const sold =
-    soldSeats === seats.length
-      ? `좌석 ${total}개를`
-      : `좌석 ${total}개 중 ${soldSeats.toLocaleString("ko-KR")}개만`;
-  return `${sold} ${success}명에게 팔았습니다. ${duplicateCount}명은 이미 팔린 자리를 샀습니다.`;
+  const emptySeats = seats.length - soldSeats;
+  if (emptySeats > 0) {
+    return `예매가 끝났지만 좌석 ${emptySeats}개가 비어 있습니다. ${errorCount}명은 오류로 실패했고, ${duplicateCount}명은 이미 팔린 자리를 샀습니다.`;
+  }
+  return `좌석 ${total}개를 ${success}명에게 팔았습니다. ${duplicateCount}명은 이미 팔린 자리를 샀습니다.`;
 }
