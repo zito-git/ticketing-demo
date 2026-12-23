@@ -52,7 +52,7 @@ class BookingControllerTest {
     void respondsConflictWhenSoldOut() throws Exception {
         Long eventId = eventService.createEvent("실험");
         for (int i = 1; i <= 100; i++) {
-            bookingService.book(eventId, "사용자" + i);
+            bookingService.bookWithLock(eventId, "사용자" + i);
         }
 
         requestBooking(eventId)

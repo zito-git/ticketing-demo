@@ -31,7 +31,7 @@ class BookingServiceTest {
     void bookingSellsOneSeat() {
         Long eventId = eventService.createEvent("실험");
 
-        boolean success = bookingService.book(eventId, "민수");
+        boolean success = bookingService.bookWithLock(eventId, "민수");
 
         assertThat(success).isTrue();
         assertThat(seatRepository.countByEventIdAndIsSoldTrue(eventId)).isEqualTo(1);
@@ -43,7 +43,7 @@ class BookingServiceTest {
     void nextEmptySeatIsTwo() {
         Long eventId = eventService.createEvent("실험");
 
-        bookingService.book(eventId, "민수");
+        bookingService.bookWithLock(eventId, "민수");
 
         assertThat(seatRepository.findFirstByEventIdAndIsSoldFalseOrderBySeatNumberAsc(eventId))
                 .hasValueSatisfying(seat -> assertThat(seat.getSeatNumber()).isEqualTo(2));
@@ -54,10 +54,10 @@ class BookingServiceTest {
     void soldOutAfterHundredBookings() {
         Long eventId = eventService.createEvent("실험");
         for (int i = 1; i <= 100; i++) {
-            assertThat(bookingService.book(eventId, "사용자" + i)).isTrue();
+            assertThat(bookingService.bookWithLock(eventId, "사용자" + i)).isTrue();
         }
 
-        boolean success = bookingService.book(eventId, "늦은 사람");
+        boolean success = bookingService.bookWithLock(eventId, "늦은 사람");
 
         assertThat(success).isFalse();
         assertThat(seatRepository.countByEventIdAndIsSoldTrue(eventId)).isEqualTo(100);

@@ -20,7 +20,7 @@ public class BookingController {
         // TODO 1: bookingService로 예매하고 결과를 boolean 변수에 담는다.
         Long id = request.eventId();
         String username = request.username();
-        boolean result = bookingService.book(id, username);
+        boolean result = bookingService.bookWithLock(id, username);
         // TODO 2: 매진이면 HttpStatus.CONFLICT와 "매진"을 돌려준다.
         if (!result) {
             return new ResponseEntity<>("매진", HttpStatus.CONFLICT);

@@ -40,9 +40,24 @@ class BookingConcurrencyTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("1,000명이 동시에 예매한 결과를 센다")
-    void bookAtTheSameTime() throws InterruptedException {
-        Long eventId = eventService.createEvent("동시 예매 실험");
+    @DisplayName("락 없이 1,000명이 동시에 예매하면 중복 판매가 생긴다")
+    void bookWithoutLockAtTheSameTime() throws InterruptedException {
+        long duplicateCount = runExperiment("락 없음", bookingService::bookWithoutLock);
+
+        assertThat(duplicateCount).isPositive();
+    }
+
+    @Test
+    @DisplayName("락을 걸고 1,000명이 동시에 예매하면 중복 판매가 없다")
+    void bookWithLockAtTheSameTime() throws InterruptedException {
+        long duplicateCount = runExperiment("락 적용", bookingService::bookWithLock);
+
+        assertThat(duplicateCount).isZero();
+    }
+
+    // 예매 메서드를 바꿔 끼우며 같은 조건으로 실험하고 중복 판매 건수를 돌려준다.
+    private long runExperiment(String name, BookingMethod bookingMethod) throws InterruptedException {
+        Long eventId = eventService.createEvent(name);
 
         // 여러 스레드가 동시에 더해도 숫자가 틀리지 않는 카운터다.
         AtomicInteger successCount = new AtomicInteger();
@@ -60,7 +75,7 @@ class BookingConcurrencyTest {
                     ready.countDown();
                     try {
                         start.await();
-                        boolean result = bookingService.book(eventId, username);
+                        boolean result = bookingMethod.book(eventId, username);
 
                         if (result) {
                             successCount.incrementAndGet();
@@ -82,6 +97,7 @@ class BookingConcurrencyTest {
         // 예매 기록이 판매된 좌석보다 많으면 그만큼 중복 판매된 것이다.
         long duplicateCount = bookingCount - soldSeatCount;
 
+        System.out.println("[결과] ===== " + name + " =====");
         System.out.println("[결과] 성공 " + successCount.get() + "건");
         System.out.println("[결과] 매진 " + soldOutCount.get() + "건");
         System.out.println("[결과] 처리 오류 " + errorCount.get() + "건");
@@ -91,6 +107,13 @@ class BookingConcurrencyTest {
 
         assertThat(successCount.get() + soldOutCount.get() + errorCount.get()).isEqualTo(USER_COUNT);
         assertThat(bookingCount).isEqualTo(successCount.get());
+        assertThat(soldSeatCount).isEqualTo(100);
+
+        return duplicateCount;
+    }
+
+    private interface BookingMethod {
+        boolean book(Long eventId, String username);
     }
 
     // 두 번 이상 팔린 좌석을 많이 팔린 순서로 다섯 개까지 보여 준다.
