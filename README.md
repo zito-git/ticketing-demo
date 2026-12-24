@@ -157,7 +157,7 @@ cd backend
 ```txt
 backend/             예매와 실험 API, 동시성 테스트
 frontend/            실험 결과를 보여 주는 화면
-docs/images/         README에 사용하는 화면 사진
+docs/                화면 사진, 구조 그림, 구조 그림을 만드는 코드
 docker-compose.yml   DB, 백엔드, 화면을 함께 실행하는 설정
 ```
 
