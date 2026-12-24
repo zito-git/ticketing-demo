@@ -50,6 +50,12 @@ Optional<SeatEntity> findFirstWithLockByEventIdAndIsSoldFalseOrderBySeatNumberAs
 
 락의 효과만 비교하기 위해 `bookings.seat_id`에 중복 저장을 막는 `UNIQUE` 제약조건은 걸지 않았다.
 
+## 구조
+
+![브라우저의 요청이 Next.js, Spring Boot, MySQL 순서로 전달되고 결과가 같은 길로 돌아온다.](docs/images/architecture.png)
+
+버튼을 누르면 화면 서버가 요청을 백엔드로 전달한다. 백엔드는 1,000명의 예매를 동시에 실행하고 결과를 같은 길로 돌려준다.
+
 ## 기술 스택
 
 | 구분 | 사용 기술 |
