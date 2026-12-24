@@ -17,12 +17,9 @@ public class BookingService {
     private final SeatRepository seatRepository;
     private final BookingRepository bookingRepository;
 
-    // TODO 1: 아래 두 예매 메서드에 필요한 어노테이션을 붙인다.
-
     // 락 없이 예매한다. 중복 판매를 재현하는 1차 실험에 사용한다.
     @Transactional
     public boolean bookWithoutLock(Long eventId, String username) {
-        // TODO 2: 락 없는 조회로 빈 좌석을 찾고, sellSeat에 넘긴 결과를 돌려준다.
         Optional<SeatEntity> seat = seatRepository.findFirstByEventIdAndIsSoldFalseOrderBySeatNumberAsc(eventId);
         return sellSeat(seat, username);
     }
@@ -30,7 +27,6 @@ public class BookingService {
     // 락을 걸고 예매한다. 확인부터 저장까지 한 명씩 처리된다.
     @Transactional
     public boolean bookWithLock(Long eventId, String username) {
-        // TODO 3: 락을 거는 조회로 빈 좌석을 찾고, sellSeat에 넘긴 결과를 돌려준다.
         Optional<SeatEntity> seat = seatRepository.findFirstWithLockByEventIdAndIsSoldFalseOrderBySeatNumberAsc(eventId);
         return sellSeat(seat, username);
     }
